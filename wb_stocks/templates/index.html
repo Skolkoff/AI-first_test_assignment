@@ -1,0 +1,318 @@
+{% macro icon(name, size=20) -%}
+<svg width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro status(kind) -%}
+<span class="status {{ kind }}"><span></span>{{ t.get(kind, kind) }}</span>
+{%- endmacro %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ t[view] }} · WebStocks</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script src="/static/dashboard.js" defer></script>
+</head>
+<body data-view="{{ view }}" data-last-id="{{ latest.id if latest else '' }}"
+      data-last-status="{{ latest.status if latest else 'idle' }}" data-attempt="{{ latest.attempt if latest else 0 }}"
+      data-notification="{{ notification_id }}"
+      data-archived="{{ 'true' if run else 'false' }}">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.3"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.3"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.3"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.3"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.2M3 5v6h6m3-4v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m-4.2-1a7.5 7.5 0 0 1 12.6-5L20 9M4 15l2.6 3a7.5 7.5 0 0 0 12.6-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v5h4M9 12h6m-6 4h6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 3.8 7.5v9L12 21l8.2-4.5v-9L12 3Zm0 9-8.2-4.5M12 12l8.2-4.5M12 12v9m-4-15.8 8.3 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.6 12 2.3 2.4 4.6-4.7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.4 4.8 3.2 17.5A1.7 1.7 0 0 0 4.7 20h14.6a1.7 1.7 0 0 0 1.5-2.5L13.6 4.8a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3v.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3 1.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 4.5 4.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.2 3.4 5 3.4 8.5s-1.1 6.3-3.4 8.5c-2.3-2.2-3.4-5-3.4-8.5s1.1-6.3 3.4-8.5Z"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13.5 2.8-8.3 10H11l-.6 8.4 8.4-10h-5.8l.5-8.4Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 7-2 7h16s-2-1-2-7m-8 10a2 2 0 0 0 4 0"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ link(view='overview', run=None, q=None, issue_type=None, page=None) }}">
+      <img src="/static/mark.svg" alt="" width="34" height="34"><span>WebStocks</span>
+    </a>
+    <div class="workspace-label">{{ t.workspace }}</div>
+    <nav aria-label="{{ t.workspace }}">
+      {% for name, image in [('overview','grid'),('history','history'),('notifications','bell'),('settings','settings')] %}
+      <a class="nav-link" {% if view == name %}aria-current="page"{% endif %}
+         href="{{ link(view=name, run=None, q=None, issue_type=None, page=None) }}">
+        {{ icon(image, 19) }}<span>{{ t[name] }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="environment">
+      <div class="env-icon">{{ icon('box', 18) }}</div>
+      <div><strong>{{ t.status_only if status_only else (t.demo_label if demo else t.live_label) }}</strong><small>{{ t.local_data if demo else t.sandbox }}</small></div>
+      <span class="env-dot" aria-hidden="true"></span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-content">
+        <a class="mobile-brand" href="{{ link(view='overview', run=None, q=None, issue_type=None, page=None) }}"><img src="/static/mark.svg" alt="" width="28" height="28">WebStocks</a>
+        <div class="crumb"><span>WebStocks</span><span class="crumb-slash">/</span><strong>{{ t[view] }}</strong></div>
+        <div class="language" aria-label="{{ t.language }}" role="group">
+          {{ icon('globe', 17) }}
+          <a hreflang="ru" lang="ru" aria-label="Русский" href="{{ link(lang='ru') }}" {% if lang == 'ru' %}aria-current="true"{% endif %}>RU</a>
+          <a hreflang="en" lang="en" aria-label="English" href="{{ link(lang='en') }}" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="main">
+      {% if view == 'overview' %}
+      <div class="page-head">
+        <div><h1>{{ t.title }}</h1><p>{{ t.subtitle }}</p></div>
+        <div class="actions">
+          {% if demo %}
+          <form method="post" action="/demo/scenario?lang={{ lang }}"><button class="button secondary" type="submit">{{ icon('zap', 18) }}{{ t.demo_scenario }}</button></form>
+          <form method="post" action="/demo/run?lang={{ lang }}"><button class="button primary" type="submit">{{ icon('refresh', 18) }}{{ t.demo_run }}</button></form>
+          {% else %}
+          <a class="button primary" href="{{ link() }}">{{ icon('refresh', 18) }}{{ t.refresh }}</a>
+          {% endif %}
+        </div>
+      </div>
+      {% if run %}<a class="back-link" href="{{ link(run=None, q=None, issue_type=None, page=None) }}">← {{ t.back }}</a>{% endif %}
+      {% if missing_run %}<div class="panel standalone">{{ t.not_found }}</div>
+      {% else %}
+      {% set state = r.status if r else 'idle' %}
+      <section class="hero" aria-labelledby="outcome">
+        <div class="hero-copy">
+          <div class="hero-kicker">{{ icon('clock', 16) }}{{ t.run_detail if run else t.last_run }}{% if r %}<span class="hero-time">· {{ date(r.finished or r.started, true) }} <span>MSK</span></span>{% endif %}</div>
+          <h2 id="outcome">{{ t[state] }}</h2>
+          <p>
+            {% if r and r.error %}{{ t.get(r.error, r.error) }}{% if r.http %} · HTTP {{ r.http }}{% endif %}
+              {% if r.detail is string %} · {{ r.detail }}{% elif r.detail is iterable %}
+                {% for item in r.detail %} · #{{ item.id }} {{ item.name }}{% endfor %}
+              {% endif %}
+            {% else %}{{ t[state + '_desc'] }}{% if r and r.retry_at %} · {{ date(r.retry_at, true) }}{% endif %}{% endif %}
+          </p>
+          {% if demo or (r and r.incident and not r.error) %}<div class="hero-status">
+            {% if demo %}<span class="simulation">{{ t.simulation }}</span>{% endif %}
+            {% if r and r.incident and not r.error %}<span class="status emergency">{{ t[r.incident] }}</span>{% endif %}
+          </div>{% endif %}
+        </div>
+        <div class="flow" aria-label="{{ t.flow }}">
+          <div class="flow-track"></div>
+          <div class="flow-node"><span class="flow-icon input">{{ icon('file', 24) }}</span><span>CSV</span></div>
+          <div class="flow-node"><span class="flow-icon app">{{ icon('zap', 27) }}</span><span>WebStocks</span></div>
+          <div class="flow-node"><span class="flow-icon output">{{ icon('box', 25) }}</span><span>Wildberries</span></div>
+        </div>
+      </section>
+      <div class="metrics">
+        {% set cards = [('input','file','blue', r.rows if r else none,t.input_hint),
+                        ('mapped','box','purple',r.planned if r and r.planned else (0 if r and r.rows else none),t.mapped_hint),
+                        ('accepted','check','green',r.accepted if r else none,(t.verified + ' · ' + num(r.verified)) if r and r.verified is not none else t.accepted_hint),
+                        ('diagnostics','alert','amber',issue_count if r else none,t.warnings_hint)] %}
+        {% for key, image, color, value, hint in cards %}
+        <section class="metric">
+          <div class="metric-top"><h2>{{ t[key] }}</h2><span class="tile {{ color }}">{{ icon(image, 19) }}</span></div>
+          <strong class="metric-value">{{ num(value) }}</strong>
+          <span class="metric-hint">{{ hint }}</span>
+        </section>
+        {% endfor %}
+      </div>
+      {% if r and r.get('guard') %}
+      <section class="panel guard-panel" aria-labelledby="guard-heading">
+        <div class="panel-head"><div><h2 id="guard-heading">{{ t.guard }}</h2></div>
+          {% if r.guard.approved %}<span class="status success"><span></span>{{ t.guard_approved }}</span>
+          {% elif r.status == 'blocked' %}{{ status('blocked') }}{% endif %}
+        </div>
+        <dl class="guard-facts">
+          {% for label, value in [('guard_baseline', num(r.guard.baseline)), ('guard_new_zeros', num(r.guard.new_zeros)),
+              ('guard_missing', num(r.guard.missing)), ('guard_share', percent(r.guard.percent)),
+              ('guard_limit', percent(r.guard.limit_percent))] %}
+          <div><dt>{{ t[label] }}</dt><dd>{{ value }}</dd></div>
+          {% endfor %}
+        </dl>
+      </section>
+      {% endif %}
+      <div class="columns">
+        <section class="panel diagnose" aria-labelledby="diagnostic-heading">
+          <div class="panel-head"><div><h2 id="diagnostic-heading">{{ t.recent_events }}</h2><p>{{ t.events_sub }}</p></div><span class="counter">{{ num(issue_count) }}</span></div>
+          {% if issue_count or q or issue_type %}
+          <form class="filters" action="/">
+            <input type="hidden" name="lang" value="{{ lang }}">
+            {% if run %}<input type="hidden" name="run" value="{{ run }}">{% endif %}
+            <label class="search">{{ icon('search', 17) }}<input type="search" name="q" value="{{ q }}" aria-label="{{ t.search }}" placeholder="{{ t.search }}"></label>
+            <select name="issue_type" aria-label="{{ t.all_types }}"><option value="">{{ t.all_types }}</option>
+              {% for kind in types %}<option value="{{ kind }}"{% if kind == issue_type %} selected{% endif %}>{{ t.get(kind, kind) }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="button secondary">{{ t.filter }}</button>
+            {% if q or issue_type %}<a class="button text-button" href="{{ link(q=None, issue_type=None, page=None) }}">{{ t.reset }}</a>{% endif %}
+          </form>
+          {% endif %}
+          {% if issues %}
+          <div class="table-wrap">
+            <table><thead><tr><th scope="col">{{ t.barcode_col }}</th><th scope="col">{{ t.reason }}</th><th scope="col">{{ t.lines }}</th></tr></thead>
+            <tbody>{% for item in issues %}<tr>
+              <td class="code">
+                {% if item.batch %}<details><summary>{{ t.batch }} {{ item.batch.number }} · {{ num(item.batch.count) }}</summary>
+                  <ul class="affected">{% for position in item.batch.affected %}<li>{{ position.id }}{% if position.barcodes %} · {{ position.barcodes | join(', ') }}{% endif %}</li>{% endfor %}</ul>
+                </details>
+                {% else %}{% for barcode in item.barcodes %}<span{% if barcode|length == 13 %} class="barcode-text"{% endif %}>{{ barcode }}</span>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}{% endif %}
+              </td>
+              <td><span class="issue-name"><i></i>{{ t.get(item.batch.status if item.batch else item.code, item.code) }}</span>
+                {% if item.http %}<small class="issue-value">HTTP {{ item.http }}{% if item.batch and item.batch.detail %} · {{ item.batch.detail }}{% endif %}</small>{% endif %}
+                {% if 'value' in item %}<small class="issue-value">{{ item.value or '∅' }}</small>{% endif %}
+                {% if 'values' in item %}<small class="issue-value">{{ item['values']|join(' / ') }}</small>{% endif %}
+              </td>
+              <td class="line-number">{{ item.lines|join(', ') or '—' }}</td>
+            </tr>{% endfor %}</tbody></table>
+          </div>
+          {% else %}
+          <div class="empty">{{ icon('search' if q or issue_type else 'check', 22) }}{{ t.empty_filter if q or issue_type else (t.empty_issues if r else t.pre_run) }}</div>
+          {% endif %}
+          {% if pages > 1 %}
+          <div class="pagination">
+            {% if page > 1 %}<a href="{{ link(page=page-1) }}">{{ t.previous }}</a>{% else %}<span>{{ t.previous }}</span>{% endif %}
+            <b>{{ page }} {{ t.of }} {{ pages }}</b>
+            {% if page < pages %}<a href="{{ link(page=page+1) }}">{{ t.next }}</a>{% else %}<span>{{ t.next }}</span>{% endif %}
+          </div>
+          {% endif %}
+        </section>
+        <div class="details-stack">
+          {% if r and ('detected_to_put' in r or 'detected_to_verify' in r) %}
+          <section class="panel" aria-labelledby="latency-heading">
+            <div class="panel-head"><div><h2 id="latency-heading">{{ t.latency }}</h2></div><span class="tile blue">{{ icon('zap', 19) }}</span></div>
+            <dl class="facts">
+              <div><dt>{{ t.detected_to_put }}</dt><dd>{{ latency(r.get('detected_to_put')) }}</dd></div>
+              <div><dt>{{ t.detected_to_verify }}</dt><dd>{{ latency(r.get('detected_to_verify')) }}</dd></div>
+            </dl>
+          </section>
+          {% endif %}
+          {% if r and ('skipped' in r or 'reconciled' in r or 'drift' in r) %}
+          <section class="panel" aria-labelledby="stock-heading">
+            <div class="panel-head"><div><h2 id="stock-heading">{{ t.stock_check }}</h2></div><span class="tile green">{{ icon('check', 19) }}</span></div>
+            <dl class="facts">
+              {% for key in ('skipped', 'reconciled', 'drift') if key in r %}
+              <div><dt>{{ t[key] }}</dt><dd>{{ num(r[key]) }}</dd></div>
+              {% endfor %}
+            </dl>
+          </section>
+          {% endif %}
+          <section class="panel run-data" aria-labelledby="meta-heading">
+            <div class="panel-head"><div><h2 id="meta-heading">{{ t.run_meta }}</h2></div><span class="tile neutral">{{ icon('clock', 19) }}</span></div>
+            <dl class="facts">
+              <div><dt>{{ t.warehouse_label }}</dt><dd>{% if r and r.warehouse %}{{ r.warehouse.name }} <small>#{{ r.warehouse.id }}</small>{% else %}—{% endif %}</dd></div>
+              <div><dt>{{ t.started }}</dt><dd>{{ date(r.started if r else none) }}</dd></div>
+              <div><dt>{{ t.finished }}</dt><dd>{{ date(r.finished if r else none) }}</dd></div>
+              <div><dt>{{ t.duration }}</dt><dd>{{ duration(r.duration if r else none) }}</dd></div>
+              <div><dt>{{ t.csv_age }}</dt><dd>{{ duration(r.csv_age if r else none) }}</dd></div>
+              <div><dt>{{ t.mode }}</dt><dd>{{ t.get(r.mode, r.mode) if r else '—' }}</dd></div>
+              {% if r and r.get('trigger') %}<div><dt>{{ t.trigger }}</dt><dd>{{ trigger(r.trigger) }}</dd></div>{% endif %}
+              {% if r and r.get('scenario_step') %}<div><dt>{{ t.scenario_step }}</dt><dd>{{ t.get(r.scenario_step, r.scenario_step) }}</dd></div>{% endif %}
+              <div><dt>{{ t.last_success }}</dt><dd>{{ date(success) }}</dd></div>
+              <div><dt>{{ t.candidates }}</dt><dd>{{ num(r.candidates if r else none) }}</dd></div>
+              <div><dt>{{ t.matched }}</dt><dd>{{ num(r.matched if r else none) }}</dd></div>
+              <div><dt>{{ t.duplicates }}</dt><dd>{{ num(r.duplicates if r else none) }}</dd></div>
+              {% if r and r.batches %}<div><dt>{{ t.unconfirmed }}</dt><dd>{{ num(r.failed) }}</dd></div>{% endif %}
+            </dl>
+          </section>
+          {% if r and r.batches %}
+          <section class="panel batch-panel">
+            <div class="panel-head"><div><h2>{{ t.batch_title }}</h2><p>{{ t.attempt }} {{ r.attempt }}</p></div><span class="counter">{{ num(r.batches|length) }}</span></div>
+            <div class="batch-list">
+              {% for batch in r.batches %}
+              <div><span>{{ t.batch }} {{ batch.number }} <small>{{ num(batch.count) }}</small></span>
+                {% if batch.status == 'readback' and batch.verification %}<b class="{{ 'ok' if batch.verification.status == 'verified' else 'warn' }}">{{ t.get(batch.verification.status, batch.verification.status) }}</b>
+                {% else %}<b class="{{ 'ok' if batch.status == 'accepted' else 'warn' }}">{{ batch.http if batch.http else '—' }}</b>{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+            {% if r.get('attempts', [])|length > 1 %}
+            <details class="attempt-history">
+              <summary>{{ t.attempt_history }}</summary>
+              <ol>{% for attempt in r.attempts %}<li>{{ t.attempt }} {{ loop.index }}
+                <span>{% for item in attempt %}{{ t.batch }} {{ item.number }} · {{ item.http or t.get(item.status, item.status) }}{% if not loop.last %} / {% endif %}{% endfor %}</span>
+              </li>{% endfor %}</ol>
+            </details>
+            {% endif %}
+          </section>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+      {% elif view == 'history' %}
+      <div class="page-head">
+        <div><h1>{{ t.history }}</h1><p>{{ t.last_30 }}</p></div>
+        {% if demo %}<form method="post" action="/demo/scenario?lang={{ lang }}"><button class="button secondary" type="submit">{{ icon('zap', 18) }}{{ t.demo_scenario }}</button></form>{% endif %}
+      </div>
+      <section class="panel history-panel">
+        {% if history %}
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">{{ t.started }}</th><th scope="col">{{ t.result }}</th><th scope="col">{{ t.trigger }}</th><th scope="col">{{ t.mode }}</th><th scope="col">{{ t.accepted }}</th><th scope="col">{{ t.run_id }}</th></tr></thead>
+          <tbody>{% for item in history %}<tr>
+            <td><a class="run-link" href="{{ link(view='overview', run=item.id) }}">{{ date(item.started) }} {{ icon('arrow', 15) }}</a></td>
+            <td>{{ status(item.status) }}{% if item.error == 'mass_change' %}<small class="history-note">{{ t.guard }}</small>{% endif %}</td>
+            <td>{{ trigger(item.get('trigger')) }}{% if item.get('scenario_step') %}<small class="history-note">{{ t.get(item.scenario_step, item.scenario_step) }}</small>{% endif %}</td>
+            <td>{{ t.get(item.mode, item.mode) }}</td><td>{{ num(item.accepted) }}</td><td class="code">{{ item.id }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<div class="empty">{{ icon('history', 22) }}{{ t.history_empty }}</div>{% endif %}
+      </section>
+      {% elif view == 'notifications' %}
+      <div class="page-head"><div><h1>{{ t.notifications }}</h1><p>{{ t.notifications_desc }}</p></div></div>
+      <section class="panel notifications-panel" aria-labelledby="telegram-heading">
+        <div class="panel-head"><h2 id="telegram-heading">{{ t.telegram_preview }}</h2><span class="counter">{{ num(notifications|length) }}</span></div>
+        {% if notifications %}
+        <ol class="notification-list">
+          {% for event in notifications %}
+          {% set recovered = event.kind == 'recovered' %}
+          <li>
+            <article class="notification">
+              <span class="tile {{ 'green' if recovered else 'amber' }}">{{ icon('check' if recovered else 'bell', 19) }}</span>
+              <div class="notification-copy">
+                <div class="notification-meta"><span>{{ t.notification_recovery if recovered else t.notification_alert }}</span><span>{{ date(event.observed_at) }} MSK</span></div>
+                <h3>{{ t[event.kind] }}</h3>
+                {% if event.remaining is not none %}<p>{{ t.until_stale }} · {{ duration(event.remaining) }}</p>
+                {% elif event.age is not none %}<p>{{ t.csv_age }} · {{ duration(event.age) }}</p>{% endif %}
+                {% if event.warehouse_id %}<p>{{ t.warehouse_label }} · #{{ event.warehouse_id }}</p>{% endif %}
+                <a class="run-link" href="{{ link(view='overview', run=event.get('run_id'), q=None, issue_type=None, page=None) }}">{{ t.open_report }} {{ icon('arrow', 15) }}</a>
+              </div>
+            </article>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}<div class="empty">{{ icon('bell', 22) }}{{ t.notifications_empty }}</div>{% endif %}
+      </section>
+      {% elif view == 'settings' %}
+      <div class="page-head"><div><h1>{{ t.settings }}</h1><p>{{ t.config_desc }}</p></div></div>
+      <div class="settings-grid">
+        <section class="panel"><div class="panel-head"><div><h2>{{ t.connection }}</h2></div><span class="tile purple">{{ icon('box', 19) }}</span></div>
+          <dl class="facts">
+            <div><dt>{{ t.mode }}</dt><dd>{{ t.status_only if status_only else (t.demo_label if demo else t.live_label) }}</dd></div>
+            <div><dt>{{ t.token_state }}</dt><dd>{{ t.simulation if demo else (t.configured if config.token else t.unconfigured) }}</dd></div>
+            <div><dt>{{ t.warehouse_label }}</dt><dd>{{ config.warehouse_id or t.choose_auto }}</dd></div>
+            <div><dt>{{ t.file }}</dt><dd class="code">{{ config.csv_path.name }}</dd></div>
+          </dl>
+        </section>
+        <section class="panel"><div class="panel-head"><div><h2>{{ t.limits }}</h2></div><span class="tile blue">{{ icon('settings', 19) }}</span></div>
+          <dl class="facts">
+            <div><dt>{{ t.poll }}</dt><dd>{{ config.poll_seconds }} {{ t.sec }}</dd></div>
+            <div><dt>{{ t.stale_after }}</dt><dd>{{ config.stale_seconds }} {{ t.sec }}</dd></div>
+            <div><dt>{{ t.policy }}</dt><dd>{{ t[config.stale_action] }}</dd></div>
+            <div><dt>{{ t.batch_limit }}</dt><dd>{{ num(config.batch_size) }}</dd></div>
+            <div><dt>{{ t.concurrency }}</dt><dd>{{ config.concurrency }}</dd></div>
+            <div><dt>{{ t.api_interval }}</dt><dd>{{ duration(config.interval) }}</dd></div>
+          </dl>
+        </section>
+      </div>
+      {% if not demo %}<p class="config-note">{{ t.edit_config }}</p>{% endif %}
+      {% endif %}
+      <footer><span>{{ icon('clock', 15) }}{{ t.timezone }}</span>{% if demo %}<span>{{ t.demo_notice }}</span>{% endif %}</footer>
+    </main>
+  </div>
+</div>
+</body>
+</html>
